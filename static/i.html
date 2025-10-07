@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>📍 Geolocation Tracker MVP</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f7f7f7;
+      color: #333;
+      text-align: center;
+      padding: 40px;
+    }
+    button {
+      padding: 10px 20px;
+      font-size: 16px;
+      border: none;
+      border-radius: 6px;
+      background-color: #4CAF50;
+      color: white;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #45a049;
+    }
+    #status {
+      margin-top: 20px;
+      font-size: 18px;
+    }
+  </style>
+</head>
+<body>
+  <h1>📍 Geolocation Tracker MVP</h1>
+  <p>Click the button below to share your location.</p>
+
+  <button id="getLocationBtn">Get My Location</button>
+  <p id="status"></p>
+
+  <script>
+    const status = document.getElementById("status");
+    const button = document.getElementById("getLocationBtn");
+
+    button.addEventListener("click", () => {
+      if (!navigator.geolocation) {
+        status.textContent = "❌ Geolocation is not supported by your browser.";
+        return;
+      }
+
+      status.textContent = "📡 Getting your location...";
+      navigator.geolocation.getCurrentPosition(success, error);
+    });
+
+    function success(position) {
+      const latitude = position.coords.latitude;
+      const longitude = position.coords.longitude;
+
+      status.textContent = `✅ Location found: ${latitude.toFixed(6)}, ${longitude.toFixed(6)}. Sending to server...`;
+
+      fetch("/location", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ latitude, longitude })
+      })
+      .then(res => {
+        if (!res.ok) throw new Error("Failed to send location");
+        return res.text();
+      })
+      .then(msg => {
+        status.textContent = "✅ Location saved successfully!";
+        console.log("Server response:", msg);
+      })
+      .catch(err => {
+        status.textContent = "❌ Error sending location: " + err.message;
+        console.error(err);
+      });
+    }
+
+    function error(err) {
+      if (err.code === 1) {
+        status.textContent = "⚠️ Permission denied.";
+      } else {
+        status.textContent = "❌ Unable to get your location.";
+      }
+    }
+  </script>
+</body>
+</html>
