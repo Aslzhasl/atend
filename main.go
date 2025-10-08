@@ -24,7 +24,7 @@ const (
 )
 
 func main() {
-
+	// Database connection setup
 	psqlInfo := fmt.Sprintf("host=%s port=%d user=%s "+
 		"password=%s dbname=%s sslmode=disable",
 		host, port, user, password, dbname)
@@ -35,17 +35,17 @@ func main() {
 	}
 	defer db.Close()
 
-	err = db.Ping()
-
-	if err != nil {
+	if err = db.Ping(); err != nil {
 		log.Fatal("❌ DB ping failed:", err)
 	}
-
 	fmt.Println("✅ Connected to PostgreSQL")
 
-	fs := http.FileServer(http.Dir("./static"))
-	http.Handle("/", fs)
+	// Serve the main page (index.html)
+	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		http.ServeFile(w, r, "./static/i.html") // ✅ change here
+	})
 
+	// Handle location data POST request
 	http.HandleFunc("/location", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			http.Error(w, "Only POST allowed", http.StatusMethodNotAllowed)
@@ -53,14 +53,13 @@ func main() {
 		}
 
 		var loc Location
-		err := json.NewDecoder(r.Body).Decode(&loc)
-		if err != nil {
+		if err := json.NewDecoder(r.Body).Decode(&loc); err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
 
 		query := `INSERT INTO locations (latitude, longitude) VALUES ($1, $2)`
-		_, err = db.Exec(query, loc.Latitude, loc.Longitude)
+		_, err := db.Exec(query, loc.Latitude, loc.Longitude)
 		if err != nil {
 			http.Error(w, "Failed to save location: "+err.Error(), http.StatusInternalServerError)
 			return
